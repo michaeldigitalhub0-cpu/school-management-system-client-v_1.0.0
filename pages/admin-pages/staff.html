@@ -10,6 +10,8 @@
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap"
     rel="stylesheet"> -->
   <link rel="stylesheet" href="../../css/style.css" />
+  <link rel="stylesheet" href="../../css/setting.css">
+
 </head>
 
 <body>
@@ -18,7 +20,17 @@
 
     <!-- SIDEBAR (identical across pages — same markup as dashboard.html / students.html) -->
     <aside class="sidebar">
-      <div class="sidebar__brand">School<span>MS</span></div>
+      <div class="sidebar__head">
+        <div class="sidebar__brand">School<span>MS</span></div>
+        <a href="../settings.html" class="sidebar__settings is-active" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </a>
+      </div>
 
       <p class="sidebar__section-label">Overview</p>
       <ul class="sidebar__nav">
@@ -28,7 +40,7 @@
       <p class="sidebar__section-label">Records</p>
       <ul class="sidebar__nav">
         <li><a href="students.html" class="sidebar__link">Students</a></li>
-        <li><a href="teachers.html" class="sidebar__link is-active">Teachers</a></li>
+        <li><a href="staff.html" class="sidebar__link is-active">Staff</a></li>
         <li><a href="classes.html" class="sidebar__link">Classes &amp; Subjects</a></li>
       </ul>
 
@@ -46,7 +58,7 @@
     </aside>
 
     <header class="topbar">
-      <h2 class="topbar__title">Teachers</h2>
+      <h2 class="topbar__title">Staff</h2>
       <div class="topbar__user">
         <span class="role-pill" id="userRole">Admin</span>
         <span id="userName">—</span>
@@ -58,7 +70,6 @@
 
       <div id="teachersAlert"></div>
 
-      <!-- Add / edit form -->
       <section class="card">
         <div class="card__header">
           <h3 id="formTitle">Add teacher</h3>
@@ -91,8 +102,16 @@
               <input type="date" id="dob" required />
             </div>
             <div class="field">
-              <label for="contact">Contact</label>
-              <input type="text" id="contact" required />
+              <label for="email">Email</label>
+              <input type="email" id="email" />
+            </div>
+            <div class="field">
+              <label for="phone">Phone</label>
+              <input type="tel" id="phone" />
+            </div>
+            <div class="field">
+              <label for="address">Contact address</label>
+              <input type="text" id="address" />
             </div>
           </div>
           <div class="field">
@@ -148,14 +167,15 @@
                 <th>Gender</th>
                 <th>Subject(s)</th>
                 <th>Class</th>
-                <th>Contact</th>
+                <th>Email</th>
+                <th>Phone</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="teachersTableBody">
               <!-- rows rendered by js/teachers.js -->
               <tr>
-                <td colspan="7">
+                <td colspan="8">
                   <div class="empty-state">No teachers added yet.</div>
                 </td>
               </tr>
@@ -164,13 +184,18 @@
         </div>
       </section>
 
+<section class="card"><div class="card__header"><h3>Add bursar</h3></div><form id="bursarForm"><div class="form-grid"><div class="field"><label for="b_fName">First name</label><input type="text" id="b_fName" name="fName" required /></div><div class="field"><label for="b_lName">Last name</label><input type="text" id="b_lName" name="lName" required /></div><div class="field"><label for="b_mName">Middle name</label><input type="text" id="b_mName" name="mName"  /></div><div class="field"><label for="b_dob">Date of birth</label><input type="date" id="b_dob" name="dob" required /></div><div class="field"><label for="b_email">Email</label><input type="email" id="b_email" name="email"  /></div><div class="field"><label for="b_phone">Phone (234...)</label><input type="tel" id="b_phone" name="phone" required /></div><div class="field"><label for="b_address">Contact address</label><input type="text" id="b_address" name="address" required /></div><div class="field"><label for="b_gender">Gender</label><select id="b_gender" name="gender" required><option value="M">Male</option><option value="F">Female</option></select></div></div><div class="form-actions"><button type="submit" class="btn btn-primary">Add bursar</button></div></form></section>
+<p id="credentials"></p>
+<section class="card"><div class="card__header"><h3>Appoint principal</h3></div><form id="principalForm"><div class="form-grid"><div class="field"><label for="p_staff">Teacher</label><select id="p_staff" name="staff_id" required><option value="" disabled selected>Select</option></select></div><div class="field"><label for="p_email">Email</label><input type="email" id="p_email" name="email" required /></div><div class="field"><label for="p_domain">Class domain</label><select id="p_domain" name="class_domain" required><option value="" disabled selected>Select</option></select></div></div><div class="form-actions"><button type="submit" class="btn btn-primary">Appoint principal</button></div></form></section>
+<section class="card"><div class="card__header"><h3>Bursars and principals</h3></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Staff ID</th><th>Name</th><th>Position</th><th></th></tr></thead><tbody id="staffRows"></tbody></table></div></section>
     </main>
   </div>
 
   <script type="module" src="../../js/database/db.js"></script>
   <script type="module" src="../../js/auth.js"></script>
   <script type="module" src="../../js/utils.js"></script>
-  <script type="module" src="../../js/teachers.js"></script>
+  <script type="module" src="../../js/teacher.js"></script>
+  <script type="module" src="../../js/staff-admin.js"></script>
 </body>
 
 </html>

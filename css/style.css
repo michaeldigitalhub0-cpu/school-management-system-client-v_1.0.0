@@ -520,7 +520,14 @@ button {
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 860px) {
+@media (width: 500px) {
+
+  .app-shell {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: 2fr 1fr !important;
+  }
+
   .app-shell {
     grid-template-columns: 1fr;
     grid-template-areas:
@@ -630,6 +637,8 @@ h2 {
   grid-template-columns: 1fr 1fr 1fr;
   gap: 10px;
   animation: modal-in 0.15s ease-out;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .box_overlay.is_hidden {
@@ -687,4 +696,432 @@ h2 {
   outline: none;
   padding: 10px;
   width: 100%;
+}
+
+/* Parent dashboard */
+
+.page-head {
+  margin-bottom: 16px;
+}
+
+.page-head__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.4rem;
+  letter-spacing: -0.01em;
+  color: var(--color-primary-dark);
+}
+
+.page-head__sub {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.card__meta {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.card__link {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* ---------- 1. Ward cards ---------- */
+.ward-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ward-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.ward-card:hover {
+  border-color: var(--color-primary);
+}
+
+.ward-card.is-selected {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.ward-card__avatar,
+.ward-profile__avatar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.ward-card__avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 0.9rem;
+}
+
+.ward-card__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ward-card__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ward-card__class {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* ---------- 2. Ward profile ---------- */
+.ward-profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.ward-profile__avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 1.15rem;
+}
+
+.ward-profile__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ward-profile__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.15rem;
+  color: var(--color-primary-dark);
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.ward-profile__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.ward-profile__facts dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.ward-profile__facts dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* ---------- 3. Attendance and class size ---------- */
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.summary-grid .stat-card {
+  min-width: 0;
+}
+
+.stat-card--lead {
+  border-left-color: var(--color-success);
+}
+
+.stat-card--lead .stat-card__value {
+  color: var(--color-success);
+}
+
+.stat-card--lead.is-warn {
+  border-left-color: var(--color-warning);
+}
+
+.stat-card--lead.is-warn .stat-card__value {
+  color: var(--color-warning);
+}
+
+.stat-card--lead.is-low {
+  border-left-color: var(--color-danger);
+}
+
+.stat-card--lead.is-low .stat-card__value {
+  color: var(--color-danger);
+}
+
+.meter {
+  height: 6px;
+  margin-top: 10px;
+  background: var(--color-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.meter__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-success);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.is-warn .meter__fill {
+  background: var(--color-warning);
+}
+
+.is-low .meter__fill {
+  background: var(--color-danger);
+}
+
+/* ---------- 4-6. Body: main column + side column ---------- */
+.dashboard-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dashboard-main,
+.dashboard-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dashboard-body .card+.card {
+  margin-top: 0;
+  /* the grid gap handles spacing */
+}
+
+/* Timetable */
+.period-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.period {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.period:last-child {
+  border-bottom: 0;
+}
+
+.period__no {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.period__subject {
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.period__teacher {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.period.is-current {
+  background: var(--color-primary-light);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.period.is-current .period__subject {
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.period--break {
+  background: var(--color-surface-alt);
+}
+
+.period--break .period__subject {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+/* Announcements */
+.announcement-list {
+  display: grid;
+}
+
+.announcement {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.announcement:first-child {
+  padding-top: 0;
+}
+
+.announcement:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.announcement__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.announcement__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.announcement__date {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.announcement__body {
+  margin: 4px 0 4px;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+
+.announcement__by {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* Form teacher */
+.teacher-card__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--color-primary-dark);
+  margin-bottom: 10px;
+}
+
+.teacher-card__contact {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.teacher-card__label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.teacher-card__contact a {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.teacher-card__note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .summary-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stat-card--lead {
+    grid-column: 1 / -1;
+    /* attendance stays the headline */
+  }
+}
+
+@media (max-width: 900px) {
+  .dashboard-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .ward-profile {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .ward-profile__avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 1rem;
+  }
+
+  .summary-grid {
+    gap: 12px;
+  }
+
+  .stat-card__value {
+    font-size: 1.5rem;
+  }
+
+  .period {
+    grid-template-columns: 28px 1fr;
+  }
+
+  .period__teacher {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .announcement__top {
+    flex-direction: column;
+    gap: 2px;
+  }
 }

@@ -1,23 +1,24 @@
 
 const _cache = new Map();
+const _pending = new Map();
 const production = 'https://school-management-backend-main-v-1-0-0.onrender.com';
 const dev = 'http://127.0.0.1:5000';
 
 const api_fetch = async (path, options = {}) => {
-    const res = await fetch(`${production}/api${path}`, {
+    const res = await fetch(`${dev}/api${path}`, {
         ...options,
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...options.headers }
     });
 
     if (res.status === 403) {
-        const refreshed = await fetch(`${production}/api/auth/refresh`, {
+        const refreshed = await fetch(`${dev}/api/auth/refresh`, {
             method: 'POST',
             credentials: 'include'
         });
 
         if (refreshed.ok) {
-            return fetch(`${production}/api${path}`, {
+            return fetch(`${dev}/api${path}`, {
                 ...options,
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json', ...options.headers }
@@ -34,6 +35,7 @@ const api_fetch = async (path, options = {}) => {
 
 const clear_cache = () => {
     _cache.clear();
+    _pending.clear();
 }
 
 const get = async (path, callback) => {
@@ -112,13 +114,37 @@ const remove = async (path, callback) => {
     return callback(null, json);
 }
 
+// - failed/empty results (undefined/null) are never cached, so the next call retries
+// - calls made at the same time for the same key share ONE request
+// - a clear_cache() while a request is running won't let that old result be stored
+// NOTE: don't call cache_data with the same key from inside fn, it would wait on itself.
 const cache_data = async (key, fn) => {
 
-    if (!_cache.has(key)) {
-        _cache.set(key, await fn());
+    if (_cache.has(key)) return _cache.get(key);
+
+    if (!_pending.has(key)) {
+
+        const request = (async () => {
+
+            try {
+                const value = await fn();
+
+                if (value !== undefined && value !== null && _pending.get(key) === request) {
+                    _cache.set(key, value);
+                }
+
+                return value;
+
+            } finally {
+
+                if (_pending.get(key) === request) _pending.delete(key);
+            }
+        })();
+
+        _pending.set(key, request);
     }
 
-    return _cache.get(key) || [];
+    return (await _pending.get(key)) || [];
 }
 
-export { create, get, update, remove, cache_data, api_fetch };
+export { create, get, update, remove, cache_data, clear_cache, api_fetch };

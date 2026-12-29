@@ -1,7 +1,7 @@
-
 'use strict';
 
 import { api_fetch } from "./database/db.js";
+import { getAllSubjects } from "./services/admin_services/subject.service.js";
 import { createNotification, loadClass } from "./utils.js";
 
 const TIMETABLE_KEY = 'sms__timetable';
@@ -14,20 +14,17 @@ const BREAK_ROW_INDEX = 3;
    Data helpers
 --------------------------------------------------------------- */
 
-async function buildSubjectSelect(class_domain, class_group, savedValue) {
+async function findClassSubjects(class_domain, class_group) {
 
-  const response = await api_fetch('/subject/all', { method: 'GET' });
+  const data = await getAllSubjects((err) => { throw err.message });
 
-  if (!response.ok) {
-    const err = await response.json();
-    throw err.message;
-  }
-
-  const { data } = await response.json();
-
-  const matched = data.filter(subject =>
+  return data.filter(subject =>
     subject.domain_id === class_domain && subject.group_id === class_group
   );
+}
+
+// No request here: `matched` is already loaded.
+function buildSubjectSelect(matched, savedValue) {
 
   const selectElement = document.createElement('select');
   selectElement.classList.add('period-subject');
@@ -95,12 +92,10 @@ function organiseRecords(existing) {
    mode = 'view'   → read-only cells
    mode = 'edit'   → subject <select> per cell
 --------------------------------------------------------------- */
-async function renderGrid(existing, mode) {
-  const class_domain = document.querySelector('#ttClassDomain').value;
-  const class_group = document.querySelector('#ttClassGroup').value;
+async function renderGrid(existing, mode, subjects = []) {
 
   const timeTableGridBody = document.querySelector('#timetableGridBody');
-  timeTableGridBody.innerHTML = '';
+  const gridRows = document.createDocumentFragment();
 
   const { timeSlots, days, lookup, breakTimes } = organiseRecords(existing);
 
@@ -126,7 +121,7 @@ async function renderGrid(existing, mode) {
       } else if (slot.subject_name === BREAK_SUBJECT) {
         cell.textContent = 'Break';
       } else if (mode === 'edit') {
-        const selectElement = await buildSubjectSelect(class_domain, class_group, slot.subject_name);
+        const selectElement = buildSubjectSelect(subjects, slot.subject_name);
         cell.appendChild(selectElement);
       } else {
         cell.innerHTML = `
@@ -139,8 +134,11 @@ async function renderGrid(existing, mode) {
       row.appendChild(cell);
     }
 
-    timeTableGridBody.appendChild(row);
+    gridRows.appendChild(row);
   }
+
+  // everything is ready: swap the grid in one go
+  timeTableGridBody.replaceChildren(gridRows);
 }
 
 // Read the grid back into the `period` array the API expects.
@@ -185,6 +183,18 @@ function getActionBar() {
   return document.querySelectorAll('.form-actions')[1];
 }
 
+// Back to the starting state: only "Save timetable" visible, no leftover Update/Delete/Save update.
+function resetActionBar() {
+  ['#updateTimetableBtn', '#deleteTimetableBtn', '#saveUpdateBtn']
+    .forEach(id => document.querySelector(id)?.remove());
+
+  document.querySelector('#saveTimetableBtn').style.display = '';
+}
+
+function clearGrid() {
+  document.querySelector('#timetableGridBody').replaceChildren();
+}
+
 // Hide Save-new, show Update + Delete, wire them up.
 function attachViewModeActions() {
   document.querySelector('#saveTimetableBtn').style.display = 'none';
@@ -215,7 +225,10 @@ function attachViewModeActions() {
   delete_btn.addEventListener('click', async () => {
     const class_arm = document.querySelector('#ttClassArm').value;
     await deleteData(class_arm);
-    delete_btn.disabled = true;
+
+    // deleted: nothing to update/delete any more
+    resetActionBar();
+    clearGrid();
   });
 }
 
@@ -229,18 +242,25 @@ async function constructTimeTable() {
   if (!selection) return;
   const { class_domain, class_group, class_arm } = selection;
 
-  const existing = await findExistingTimetable(class_arm);
+  // load everything first (in parallel), render after
+  const [existing, subjects] = await Promise.all([
+    findExistingTimetable(class_arm),
+    findClassSubjects(class_domain, class_group)
+  ]);
+
+  // fresh start for this class (removes buttons left over from the previous one)
+  resetActionBar();
 
   // ---------- EXISTING TIMETABLE → read-only grid + Update/Delete ----------
   if (existing.length > 0) {
-    await renderGrid(existing, 'view');
+    await renderGrid(existing, 'view', subjects);
     attachViewModeActions();
     return;
   }
 
   // ---------- NO EXISTING → blank editable grid ----------
   const timeTableGridBody = document.querySelector('#timetableGridBody');
-  timeTableGridBody.innerHTML = '';
+  const gridRows = document.createDocumentFragment();
 
   for (let i = 0; i < PERIOD_TIMES.length; i++) {
     const row = document.createElement('tr');
@@ -258,27 +278,32 @@ async function constructTimeTable() {
         cell.textContent = 'Break';
       } else {
         const wrap = document.createElement('div');
-        wrap.appendChild(await buildSubjectSelect(class_domain, class_group));
+        wrap.appendChild(buildSubjectSelect(subjects));
         cell.appendChild(wrap);
       }
 
       row.appendChild(cell);
     }
-    timeTableGridBody.appendChild(row);
+    gridRows.appendChild(row);
 
   }
+
+  timeTableGridBody.replaceChildren(gridRows);
 
 }
 
 async function constructUpdateTimetable() {
   const selection = readSelection();
   if (!selection) return;
-  const { class_arm } = selection;
+  const { class_domain, class_group, class_arm } = selection;
 
-  const existing = await findExistingTimetable(class_arm);
+  const [existing, subjects] = await Promise.all([
+    findExistingTimetable(class_arm),
+    findClassSubjects(class_domain, class_group)
+  ]);
   if (existing.length === 0) return;
 
-  await renderGrid(existing, 'edit');
+  await renderGrid(existing, 'edit', subjects);
 }
 
 async function saveTimeTable() {
@@ -289,6 +314,9 @@ async function saveTimeTable() {
   if (!period) return;
 
   await save(null, { ...selection, period });
+
+  // saved: show it in view mode (Update / Delete) instead of leaving a second "Save"
+  await constructTimeTable();
 }
 
 async function saveUpdate() {
@@ -299,6 +327,8 @@ async function saveUpdate() {
   if (!period) return;
 
   await save({ ...selection, period }, null);
+
+  await constructTimeTable();
 }
 
 async function save(updateData, newData) {
@@ -337,5 +367,12 @@ document.querySelector('#loadTimetableBtn').addEventListener('click', async () =
   await constructTimeTable()
 });
 document.querySelector('#saveTimetableBtn').addEventListener('click', saveTimeTable);
+
+['#ttClassDomain', '#ttClassGroup', '#ttClassArm'].forEach(id =>
+  document.querySelector(id).addEventListener('change', () => {
+    resetActionBar();
+    clearGrid();
+  })
+);
 
 loadClass('ttClassDomain', 'ttClassGroup', 'ttClassArm');

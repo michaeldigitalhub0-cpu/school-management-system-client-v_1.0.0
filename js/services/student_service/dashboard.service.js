@@ -11,7 +11,7 @@ const getMyDetails = async (student_id, callback) => {
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -22,11 +22,10 @@ const getCurrentTimetable = async (arm_id, callback) => {
         const data = await get(`/dashboard/student/timetable/${arm_id}`, (err, data) => {
 
             if (err) return callback(err);
-            console.log(data);
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -41,7 +40,7 @@ const getCurrentAttendance = async (student_id, arm_id, callback) => {
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -56,7 +55,7 @@ const getOverallAttendance = async (student_id, arm_id, callback) => {
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 

@@ -5,7 +5,7 @@ const getAllSubjectsClass = async (teacher_id, callback) => {
 
     const details = await getMyDetails(teacher_id, (err => { throw err }));
 
-    return cache_data(`${details.domain_id}_subject:all`, async () => {
+    return cache_data(`${details.group_id}_subject:all`, async () => {
 
         const data = await get(`/subject/group/${details.group_id}`, (err, data) => {
 
@@ -14,7 +14,7 @@ const getAllSubjectsClass = async (teacher_id, callback) => {
             return data
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 

@@ -31,13 +31,17 @@ async function updateStatsRecord() {
 
     totalStudents.textContent = details.class_total;
 
-    const currentAtt = await getCurrentAttendance(ADMISSION_NO, details.arm_id, () => {
-        createNotification('dashboardAlert', 'Attendance has not been taken yet', 'success');
-        todayAtt.textContent = 'NIL';
-        overallAtt.textContent = 'NIL';
-    });
+    // load everything first, then render
+    const [currentAtt, overall] = await Promise.all([
+        getCurrentAttendance(ADMISSION_NO, details.arm_id, () => {
+            createNotification('dashboardAlert', 'Attendance has not been taken yet', 'success');
+            todayAtt.textContent = 'NIL';
+            overallAtt.textContent = 'NIL';
+        }),
+        getOverallAttendance(ADMISSION_NO, details.arm_id, (err => { throw err }))
+    ]);
 
-    const overall = await getOverallAttendance(ADMISSION_NO, details.arm_id, (err => { throw err }));
+    if (!currentAtt?.attendance_status) return;
 
     todayAtt.textContent = currentAtt.attendance_status.toUpperCase();
     overallAtt.textContent = overall.percentage_present + '%';

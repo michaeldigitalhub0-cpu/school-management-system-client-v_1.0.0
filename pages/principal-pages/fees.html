@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Fees — School Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="../../css/style.css" />
+  <link rel="stylesheet" href="../../css/setting.css" />
+  <link rel="stylesheet" href="../../css/finance.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar__head">
+        <div class="sidebar__brand">School<span>MS</span></div>
+        <a href="../settings.html" class="sidebar__settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg></a>
+      </div>
+      <p class="sidebar__section-label">Overview</p>
+      <ul class="sidebar__nav">
+        <li><a href="dashboard.html" class="sidebar__link">Dashboard</a></li>
+      </ul>
+      <p class="sidebar__section-label">Finance</p>
+      <ul class="sidebar__nav">
+        <li><a href="fees.html" class="sidebar__link is-active">Student Fees</a></li>
+        <li><a href="payroll.html" class="sidebar__link">Payroll</a></li>
+        <li><a href="expenditure.html" class="sidebar__link">Expenditure</a></li>
+        <li><a href="budget.html" class="sidebar__link">Budget</a></li>
+        <li><a href="reports.html" class="sidebar__link">Reports</a></li>
+      </ul>
+      <p class="sidebar__section-label">Communication</p>
+      <ul class="sidebar__nav">
+        <li><a href="../admin-pages/announcements.html" class="sidebar__link">Announcements</a></li>
+      </ul>
+    </aside>
+
+    <header class="topbar">
+      <h2 class="topbar__title">Student Fees</h2>
+      <div class="topbar__user">
+        <span class="role-pill" id="userRole">Principal</span>
+        <span id="userName">—</span>
+        <button class="btn btn-secondary btn-sm" id="logoutBtn">Log out</button>
+      </div>
+    </header>
+
+    <main class="main">
+<div id="pageAlert"></div>
+<section class="card"><div class="card__header"><h3>Balances</h3></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Student</th><th>Class</th><th>Fee</th><th>Session</th><th>Term</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main>
+  </div>
+
+  <script type="module" src="../../js/auth.js"></script>
+  <script type="module" src="../../js/utils.js"></script>
+  <script type="module" src="../../js/finance.js"></script>
+</body>
+
+</html>

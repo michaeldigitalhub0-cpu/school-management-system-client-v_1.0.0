@@ -28,7 +28,6 @@ if (document.querySelector('form') && documentSection) {
 
             if (err) return createNotification('loginAlert', err.message, 'error');
 
-
             const data = await getUserData((err) => {
 
                 if (err) throw err;
@@ -38,7 +37,10 @@ if (document.querySelector('form') && documentSection) {
                 const destinations = {
                     admin: './pages/admin-pages/dashboard.html',
                     teacher: './pages/teacher-pages/dashboard.html',
-                    student: './pages/student-pages/dashboard.html'
+                    student: './pages/student-pages/dashboard.html',
+                    guardian: './pages/guardian-pages/dashboard.html',
+                    bursary: './pages/bursary-pages/dashboard.html',
+                    principal: './pages/principal-pages/dashboard.html'
                 };
                 window.location.href = destinations[data.user_role] || '../login.html';
             });

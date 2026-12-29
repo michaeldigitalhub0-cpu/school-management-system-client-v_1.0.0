@@ -1,30 +1,24 @@
-import { api_fetch } from "./database/db.js";
-import { getMyDetails } from "./services/student_service/dashboard.service.js";
+// File: resultpage.js - Page script for resultpage: loads data and handles user actions
+
+import { get } from "./database/db.js";
 import { renderNavByRole } from "./utils.js";
 
 const admissionNo = sessionStorage.getItem('userId');
 
 async function constructResultNavCard() {
 
-    const data = await getMyDetails(admissionNo, (err) => { throw err });
-
-    const yearAdmitted = data.year_admitted;
-
-    const currentYearSpent = new Date().getFullYear() - yearAdmitted
-
+    const grades = await get('/grade/all', (err, res) => { if (err) throw err; return res.data; });
+    const sessions = [...new Set(grades.map(g => g.school_session))].sort().reverse();
     const resultHistory = document.querySelector('.form-grid');
 
-    resultHistory.innerHTML = '';
-    for (let i = 0; i <= currentYearSpent; i++) {
+    resultHistory.innerHTML = sessions.length ? '' : '<div class="empty-state">No results yet.</div>';
 
-        let prevYear = (yearAdmitted - currentYearSpent) + i - 1;
-        let baseYear = (yearAdmitted - currentYearSpent) + i;
-
+    for (let session of sessions) {
         resultHistory.innerHTML +=
             `
             <div>
               <div id="schoolSession" class="card">
-                <h2 class="card__header">${prevYear}/${baseYear} session
+                <h2 class="card__header">${session} session
                 </h2>
                 <ul>
                   <li><a href="">First Term</a></li>
@@ -32,7 +26,7 @@ async function constructResultNavCard() {
                   <li><a href="">Third Term</a></li>
                 </ul>
               </div>
-            </div>  
+            </div>
             `
     }
 }

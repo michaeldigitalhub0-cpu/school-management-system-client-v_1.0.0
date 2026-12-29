@@ -1,22 +1,22 @@
 'use strict';
 
 import { createClass, removeClass, updateClass, getAllClasses, fetchStudents } from "./services/admin_services/class.service.js";
-import { getAllTeachers } from "./services/admin_services/teacher.service.js";
+import { getAllTeachers } from "./services/admin_services/staff.service.js";
 import { loadClass, createNotification } from "./utils.js";
 
 async function saveNewClass() {
 
     const newData = getClassData();
 
-    createClass(newData.getData(), (err, data) => {
+    await createClass(newData.getData(), async (err, data) => {
 
         if (err) return createNotification('classesAlert', err.message, 'error');
 
-        createNotification('classesAlert', data.message, 'success');
-
         newData.clearInput();
 
-        renderClassData();
+        await renderClassData();
+
+        createNotification('classesAlert', data.message, 'success');
     });
 }
 
@@ -24,9 +24,10 @@ async function renderClassData() {
 
     const classRecord = document.querySelector('#classesTableBody');
 
-    const data = await getAllClasses(async (err) => {
+    const data = await getAllClasses((err) => {
 
-        if (err) throw err;
+        createNotification('classesAlert', err.message, 'error');
+        throw err;
     });
 
     if (data.length === 0) {
@@ -40,7 +41,9 @@ async function renderClassData() {
         return;
     }
 
-    classRecord.innerHTML = '';
+    const totals = await Promise.all(data.map(record => getTotalStudents(record.arm_id)));
+
+    const rows = document.createDocumentFragment();
     for (let record of data) {
 
         const row = document.createElement('tr');
@@ -59,7 +62,7 @@ async function renderClassData() {
 
         formTeacher.textContent = form_teacher_name.trim() || 'unassigned';
 
-        students.textContent = (await getTotalStudents(record.arm_id));
+        students.textContent = totals[data.indexOf(record)];
 
         action.innerHTML = `<button type="button" class="edit-class btn btn-primary btn-sm" >Edit</button><button type="button" class="delete-class btn btn-primary btn-sm" id="${record.arm_id}">Delete</button>`;
 
@@ -70,8 +73,10 @@ async function renderClassData() {
         row.appendChild(students);
         row.appendChild(action);
 
-        classRecord.appendChild(row);
+        rows.appendChild(row);
     }
+
+    classRecord.replaceChildren(rows);
 
     async function getTotalStudents(arm_id) {
 
@@ -85,7 +90,7 @@ async function loadTeachers(element_id) {
 
     const data = await getAllTeachers((err => {
 
-        createNotification('classesAlert', err.message, 'success');
+        createNotification('classesAlert', err.message, 'error');
         throw err;
     }));
 
@@ -103,7 +108,7 @@ async function loadTeachers(element_id) {
 
 async function deleteClass(arm_id) {
 
-    await removeClass({ type: 'arm', id: arm_id }, (err, data) => {
+    await removeClass({ type: 'arm', id: arm_id }, async (err, data) => {
 
         if (err) {
 
@@ -111,11 +116,9 @@ async function deleteClass(arm_id) {
             throw err;
         }
 
+        await renderClassData();
+
         createNotification('classesAlert', data.message, 'success');
-
-        // loadTeachers('formTeacher');
-
-        renderClassData();
     });
 
 }
@@ -123,19 +126,17 @@ async function deleteClass(arm_id) {
 async function updateClassData(domain_name, group_name, arm_name, form_teacher) {
 
     const data = { domain_name, group_name, arm_name, form_teacher };
-    await updateClass(data, (err, data) => {
+    await updateClass(data, async (err, data) => {
 
         if (err) {
 
-            return createNotification('classesAlert', err.message, 'error');
+            createNotification('classesAlert', err.message, 'error');
+            throw err;
         }
 
+        await renderClassData();
 
         createNotification('classesAlert', data.message, 'success');
-
-        // loadTeachers('formTeacher');
-
-        renderClassData();
     });
 
 }
@@ -180,21 +181,18 @@ function updateDialogueBox() {
             <label for="n_class_domain">Class domain</label>
             <select name="n_class_domain" id="n_class_domain">
                 <option value="" selected disabled>Select class domain</option>
-                <!-- loaded from server -->
             </select>
         </div>
         <div class="field">
             <label for="n_class_group">Class group</label>
             <select name="class_group" id="n_class_group">
                 <option value="" selected disabled>Select class group</option>
-                <!-- loaded from server -->
             </select>
         </div>
         <div class="field">
             <label for="n_class_arm">Class arm</label>
             <select name="n_class_arm" id="n_class_arm">
                 <option value="" selected disabled>Select class arm</option>
-                <!-- loaded from server -->
             </select>
         </div>
         <div class="field">
@@ -223,6 +221,8 @@ function getUpdatedClassData() {
     const class_group = document.querySelector('#n_class_group');
     const class_arm = document.querySelector('#n_class_arm');
     const formTeacher = document.querySelector('#n_formTeacher');
+
+    if (!class_domain.value || !class_group.value || !class_arm.value) return null;
 
     const domain_name = Array.from(class_domain.children).filter(o => o.value === class_domain.value)[0].textContent
     const group_name = Array.from(class_group.children).filter(o => o.value === class_group.value)[0].textContent
@@ -253,13 +253,17 @@ function setEventListener() {
         if (Array.from(event.target.classList).includes('edit-class')) {
 
             updateDialogueBox();
-            await loadClass('n_class_domain', 'n_class_group', 'n_class_arm');
-            await loadTeachers('n_formTeacher');
+            await Promise.all([
+                loadClass('n_class_domain', 'n_class_group', 'n_class_arm'),
+                loadTeachers('n_formTeacher')
+            ]);
         }
 
-        if (event.target.id.toLowerCase() === 'update') {
+        if (event.target.id.toLowerCase() === 'update' && document.querySelector('#n_formTeacher')) {
 
-            const update = getUpdatedClassData()
+            const update = getUpdatedClassData();
+
+            if (!update) return createNotification('classesAlert', 'Select the class domain, group and arm.', 'error');
 
             await updateClassData(
                 update.domain_name.toLowerCase(),
@@ -270,7 +274,7 @@ function setEventListener() {
             document.body.removeChild(box);
         }
 
-        if (event.target.id.toLowerCase() === 'abort') {
+        if (event.target.id.toLowerCase() === 'abort' && document.querySelector('#n_formTeacher')) {
 
             document.body.removeChild(box)
         }

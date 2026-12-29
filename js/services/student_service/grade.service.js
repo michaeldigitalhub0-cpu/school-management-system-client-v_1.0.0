@@ -7,9 +7,9 @@ const getRecord = async (student_id, callback) => {
 
         const data = await get('/grade/all', (err, data) => {
 
-            if (err) callback(err);
+            if (err) return callback(err);
 
-            return data.data;
+            return data?.data;
         })
 
         return data;

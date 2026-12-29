@@ -37,9 +37,20 @@ async function setDetails() {
     const todayAttendance = document.querySelector('#statTodayAttendance');
     const todayPercentage = document.querySelector('#statTodayPercent');
 
-    const studentLength = (await getClassStudents((await getDetails()).arm_id, (err => { throw err }))).length;
+    const details = await getDetails();
 
-    const details = await getDetails()
+    // load everything first, then render
+    const [students, att] = await Promise.all([
+        getClassStudents(details.arm_id, (err => { throw err })),
+        getCurrentAttendance(TEACHER_ID, (err) => {
+            createNotification('dashboardAlert', err.message, 'success');
+            todayAttendance.textContent = 0;
+            todayPercentage.textContent = 0;
+            throw err;
+        }).catch(() => null)
+    ]);
+    const studentLength = students.length;
+
     fullName.textContent = `${details.lName} ${details.fName} ${details.mName ?? ''}`
     staffID.textContent = details.staff_id;
     classTaught.textContent = `${details.domain_name.toUpperCase()} - ${details.group_name} ${details.arm_name} `;
@@ -48,12 +59,7 @@ async function setDetails() {
 
     classSize.textContent = studentLength ? studentLength : 0;
 
-    const att = await getCurrentAttendance(TEACHER_ID, (err) => {
-        createNotification('dashboardAlert', err.message, 'success');
-        todayAttendance.textContent = 0;
-        todayPercentage.textContent = 0;
-        throw err;
-    })
+    if (!att) return;
 
     todayAttendance.textContent = att.total_present;
     todayPercentage.textContent = att.percentage;

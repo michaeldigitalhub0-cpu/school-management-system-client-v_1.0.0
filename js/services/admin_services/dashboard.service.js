@@ -1,5 +1,19 @@
 import { cache_data, get } from "../../database/db.js"
 
+const getDetailsAdmin = async (admin_id, callback) => {
+
+    return cache_data(`admin_dashboard:${admin_id}`, async () => {
+
+        const data = await get('/dashboard/admin/me', (err, data) => {
+
+            if (err) return callback(err);
+
+            return data;
+        })
+
+        return data?.data;
+    })
+}
 const getAllTeachers = async (callback) => {
 
     return cache_data('admin_dashboard:teachers', async () => {
@@ -11,7 +25,7 @@ const getAllTeachers = async (callback) => {
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -26,7 +40,7 @@ const getAllStudents = async (callback) => {
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -41,7 +55,7 @@ const getAllClasses = async (callback) => {
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -56,7 +70,7 @@ const getCurrentAttendance = async (callback) => {
             return data;
         })
 
-        return data.data.percentage_present;
+        return data?.data.percentage_present;
     })
 }
 
@@ -71,8 +85,8 @@ const getCurrentAnnouncement = async (callback) => {
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
-export { getAllTeachers, getAllStudents, getAllClasses, getCurrentAnnouncement, getCurrentAttendance, }
+export { getDetailsAdmin, getAllTeachers, getAllStudents, getAllClasses, getCurrentAnnouncement, getCurrentAttendance, }

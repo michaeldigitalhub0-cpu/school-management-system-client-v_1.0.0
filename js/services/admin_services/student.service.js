@@ -15,10 +15,25 @@ const getAllStudents = async (callback) => {
 
     return cache_data('student:all', async () => {
 
-        const data = await get('/student/admin/all', (err, data) => {
+        const data = await get('/student/all', (err, data) => {
 
             if (err) return callback(err);
+            console.log(data);
+            return data.data
+        })
 
+        return data;
+    })
+}
+
+const getStudent = async (student_id, callback) => {
+
+    return cache_data('student:all', async () => {
+
+        const data = await get(`/student/${student_id}`, (err, data) => {
+
+            if (err) return callback(err);
+            console.log(data);
             return data.data
         })
 
@@ -30,7 +45,7 @@ const updateStudent = async (id, newData, callback) => {
 
     await update(`/student/${id}`, newData, (err, message) => {
 
-        if (err) callback(err, null);
+        if (err) return callback(err, null);
 
         return callback(null, message);
     })
@@ -40,10 +55,10 @@ const removeStudent = async (id, callback) => {
 
     await remove(`/student/${id}`, (err, message) => {
 
-        if (err) callback(err, null);
+        if (err) return callback(err, null);
 
         return callback(null, message);
     })
 }
 
-export { createStudent, getAllStudents, updateStudent, removeStudent };
+export { createStudent, getAllStudents, getStudent, updateStudent, removeStudent };

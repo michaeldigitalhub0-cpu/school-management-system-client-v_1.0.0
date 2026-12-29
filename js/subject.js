@@ -1,4 +1,3 @@
-
 'use strict';
 
 import { createSubject, getAllSubjects, removeSubject, updateSubject } from "./services/admin_services/subject.service.js";
@@ -7,7 +6,7 @@ import { createNotification, loadClass } from "./utils.js";
 async function saveSubject() {
 
     const newData = getSubjectData();
-    await createSubject(newData.getData(), (err, data) => {
+    await createSubject(newData.getData(), async (err, data) => {
 
         if (err) {
 
@@ -15,20 +14,21 @@ async function saveSubject() {
             throw err;
         }
 
-        createNotification('classesAlert', data.message, 'success');
-
         newData.clearInput();
 
-        loadClass('subject_classDomain', 'subject_classGroup');
+        await Promise.all([
+            loadClass('subject_classDomain', 'subject_classGroup'),
+            renderSubjectRecord()
+        ]);
 
-        renderSubjectRecord();
+        createNotification('classesAlert', data.message, 'success');
     });
 
 }
 
 async function deleteSubject(id) {
 
-    removeSubject(id, (err, data) => {
+    await removeSubject(id, async (err, data) => {
 
         if (err) {
 
@@ -36,28 +36,30 @@ async function deleteSubject(id) {
             throw err;
         }
 
+        await Promise.all([
+            loadClass('subject_classDomain', 'subject_classGroup'),
+            renderSubjectRecord()
+        ]);
+
         createNotification('classesAlert', data.message, 'success');
-
-        loadClass('subject_classDomain', 'subject_classGroup');
-
-        renderSubjectRecord();
     })
 }
 
 async function updateSubjectData(id, update) {
 
-    await updateSubject(id, update, (err, data) => {
+    await updateSubject(id, update, async (err, data) => {
 
         if (err) {
             createNotification('classesAlert', err.message, 'error');
             throw err;
         }
 
+        await Promise.all([
+            loadClass('subject_classDomain', 'subject_classGroup'),
+            renderSubjectRecord()
+        ]);
+
         createNotification('classesAlert', data.message, 'success');
-
-        loadClass('subject_classDomain', 'subject_classGroup');
-
-        renderSubjectRecord();
     })
 }
 
@@ -77,7 +79,7 @@ async function renderSubjectRecord() {
         return;
     }
 
-    subjectRecord.innerHTML = '';
+    const rows = document.createDocumentFragment();
     data.forEach(record => {
 
         const row = document.createElement('tr');
@@ -85,17 +87,19 @@ async function renderSubjectRecord() {
         const classGroup = document.createElement('td');
         const action = document.createElement('td');
 
-        record.id = record.group_id;
+        row.id = record.group_id;
         classGroup.textContent = record.group_name;
         subjectName.textContent = record.subject_name;
-        action.innerHTML = `<button type="button" id="${record.subject_id}" class="edit-subject">Edit</button><button type="button" id="${record.subject_id}"class="delete-subject">Delete</button>`;
+        action.innerHTML = `<button type="button" id="${record.subject_id}" class="edit-subject">Edit</button><button type="button" id="${record.subject_id}" class="delete-subject">Delete</button>`;
 
         row.appendChild(subjectName);
         row.appendChild(classGroup);
         row.appendChild(action);
 
-        subjectRecord.appendChild(row);
+        rows.appendChild(row);
     })
+
+    subjectRecord.replaceChildren(rows);
 }
 
 function getSubjectData() {
@@ -176,7 +180,7 @@ function setEventListener() {
             document.querySelector('#n_subject_name').value = event.target.parentElement.parentElement.children[0].textContent;
         }
 
-        if (event.target.id === 'update') {
+        if (event.target.id === 'update' && document.querySelector('#n_subject_name')) {
 
             const group_id = document.querySelector('#n_subject_name').className;
             await updateSubjectData(
@@ -187,7 +191,7 @@ function setEventListener() {
             return;
         }
 
-        if (event.target.id === 'abort') {
+        if (event.target.id === 'abort' && document.querySelector('#n_subject_name')) {
 
             document.body.removeChild(box)
         }
@@ -196,6 +200,5 @@ function setEventListener() {
 
 
 loadClass('subject_classDomain', 'subject_classGroup');
-document.querySelector('#subjectName').oninput = loadClass('subject_classDomain', 'subject_classGroup');
 renderSubjectRecord();
 setEventListener();

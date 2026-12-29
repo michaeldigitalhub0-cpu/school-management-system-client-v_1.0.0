@@ -11,7 +11,7 @@ const getAllAttendance = async (callback) => {
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -26,7 +26,7 @@ const getAllAttendanceClass = async (arm_id, callback) => {
             return data;
         })
 
-        return data.data
+        return data?.data
     })
 }
 

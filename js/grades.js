@@ -1,3 +1,5 @@
+// File: grades.js - Page script for grades: loads data and handles user actions
+
 
 'use strict';
 
@@ -6,6 +8,7 @@ import { getAllStudents } from "./services/admin_services/student.service.js";
 import { getClassStudents } from "./services/teacher_services/dashboard.js";
 import { createRecord, deleteRecord, getRecord, updateRecord } from "./services/teacher_services/grade.service.js";
 import { getAllSubjectsClass } from "./services/teacher_services/subject.service.js";
+import { get } from "./database/db.js";
 import { createNotification, renderNavByRole } from "./utils.js";
 
 const CURRENT_USER_ROLE = sessionStorage.getItem('role');
@@ -18,6 +21,10 @@ if (CURRENT_USER_ROLE === 'admin') {
   cards[0].style.display = 'none';
 } else if (CURRENT_USER_ROLE === 'teacher') {
   cards[0].style.display = 'block';
+} else if (CURRENT_USER_ROLE === 'guardian') {
+  // view and print only
+  cards[0].style.display = 'none';
+  document.querySelector('#gradesTableBody').closest('table').querySelector('th:last-child').remove();
 }
 
 async function loadStudents(element_id, list_id) {
@@ -27,8 +34,9 @@ async function loadStudents(element_id, list_id) {
 
   function createList(sourceElement, list) {
     list.forEach(student => {
+
       const option = document.createElement('option');
-      option.setAttribute('value', student.admission_no);
+      option.setAttribute('value', student.student_id);
       option.textContent = `${student.student_lName} ${student.student_fName} ${student.student_mName || ''}`;
       sourceElement?.appendChild(option);
     });
@@ -38,7 +46,7 @@ async function loadStudents(element_id, list_id) {
 
     let records;
 
-    if (CURRENT_USER_ROLE === 'admin') {
+    if (CURRENT_USER_ROLE === 'admin' || CURRENT_USER_ROLE === 'guardian') {
 
       const adminRecord = await getRecordAdmin((err) => { throw err });
 
@@ -71,18 +79,24 @@ async function loadStudents(element_id, list_id) {
 
   if (CURRENT_USER_ROLE === 'admin') {
 
-    const data = await getAllStudents((err) => { throw err })
-
+    const data = await get('/dashboard/admin/students', (err, res) => { if (err) throw err; return res.data; });
+    console.log(data);
     createList(studentSelectElement, data);
     createList(student_select_element, data);
     loadSessions(schoolSessions);
 
   }
 
+  if (CURRENT_USER_ROLE === 'guardian') {
+
+    const wards = await get('/student/guardian/ward', (err, res) => { if (err) throw err; return res.data; });
+    wards.forEach(w => student_select_element.add(new Option(w.student_full_name, w.student_id)));
+    loadSessions(schoolSessions);
+  }
+
   if (CURRENT_USER_ROLE === 'teacher') {
 
     const data = await getClassStudents(CURRENT_USER_ID, (err) => { throw err });
-
     createList(studentSelectElement, data);
     createList(student_select_element, data);
     loadSessions(schoolSessions);
@@ -191,7 +205,7 @@ async function renderStudentGradeRecord() {
     });
   }
 
-  if (CURRENT_USER_ROLE === 'admin') {
+  if (CURRENT_USER_ROLE === 'admin' || CURRENT_USER_ROLE === 'guardian') {
 
     const schoolRecord = await getRecordAdmin((err) => { throw err });
 
@@ -222,7 +236,7 @@ async function renderStudentGradeRecord() {
           <td>${record.exam}</td>
           <td>${Number(record.firstCA) + Number(record.secondCA) + Number(record.exam)}</td>
           <td>${getGrade(Number(record.firstCA) + Number(record.secondCA) + Number(record.exam))}</td>
-          <td><button disabled >Edit</button><button disabled>Delete</button></td>
+          ${CURRENT_USER_ROLE === 'guardian' ? '' : '<td><button disabled >Edit</button><button disabled>Delete</button></td>'}
         </tr>
     `;
     });
@@ -393,12 +407,11 @@ function setEventListener() {
 
 function initRecordSearch() {
   const searchInputElement = document.querySelector('#gradeSearch');
-  const gradeRecord = document.querySelectorAll('#gradesTableBody tr');
 
   searchInputElement.addEventListener('input', () => {
     const query = searchInputElement.value.toLowerCase().trim();
 
-    gradeRecord.forEach(row => {
+    document.querySelectorAll('#gradesTableBody tr').forEach(row => {
       const admissionNo = row.children[0].textContent.toLowerCase();
       const studentName = row.children[1].textContent.toLowerCase();
 
@@ -426,6 +439,7 @@ function printResult() {
 document.querySelector('#gradeForm').addEventListener('submit', (event) => {
   event.preventDefault();
   saveStudentScore();
+  loadStudents();
 })
 
 loadStudents('resultAdmissionNo', 'gradeAdmissionNo');

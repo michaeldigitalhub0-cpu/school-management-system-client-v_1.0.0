@@ -1,49 +1,56 @@
-
-import { createStudent, getAllStudents, removeStudent, updateStudent } from "./services/admin_services/student.service.js";
+import { createStudent, getAllStudents, getStudent, removeStudent, updateStudent } from "./services/admin_services/student.service.js";
 import { createNotification, loadClass } from "./utils.js";
+import { openDialog, selectClass, readValues, classFields, genders } from "./dialog.js";
 
 async function saveStudent() {
 
     const newData = getStudentData();
 
-    await createStudent(newData.getData(), (err, data) => {
+    await createStudent(newData.getData(), async (err, data) => {
 
         if (err) return createNotification('studentsAlert', err.message, 'error');
 
-        console.log(data);
-        createNotification('studentsAlert', data.message, 'success');
-
         newData.clearInput();
 
-        loadClass('classDomain', 'classGroup', 'classArm');
+        await Promise.all([
+            loadClass('classDomain', 'classGroup', 'classArm'),
+            renderStudentList()
+        ]);
 
-        renderStudentList();
+        createNotification('studentsAlert', data.message, 'success');
     });
 }
 
 async function updateData(id, update) {
 
-    await updateStudent(id, update, (err, data) => {
+    await updateStudent(id, update, async (err, data) => {
 
-        if (err) return createNotification('studentsAlert', err.message, 'error');
+        if (err) {
+
+            return createNotification('dialogAlert', err.message, 'error');
+        }
+
+        document.querySelector('.box_overlay').remove();
+
+        await Promise.all([
+            loadClass('classDomain', 'classGroup', 'classArm'),
+            renderStudentList()
+        ]);
 
         createNotification('studentsAlert', data.message, 'success');
-
-        loadClass('classDomain', 'classGroup', 'classArm');
-
-        renderStudentList();
     })
 }
 
 async function deleteData(id) {
 
-    await removeStudent(id, (err, data) => {
+    await removeStudent(id, async (err, data) => {
 
         if (err) return createNotification('studentsAlert', err.message, 'error');
 
-        loadClass('classDomain', 'classGroup', 'classArm');
-
-        renderStudentList();
+        await Promise.all([
+            loadClass('classDomain', 'classGroup', 'classArm'),
+            renderStudentList()
+        ]);
 
         createNotification('studentsAlert', data.message, 'success');
     })
@@ -52,7 +59,11 @@ async function deleteData(id) {
 async function renderStudentList() {
     const studentTableBody = document.querySelector('#studentsTableBody');
 
-    const data = await getAllStudents((err) => { throw err });
+    const data = await getAllStudents((err) => {
+
+        createNotification('studentsAlert', err.message, 'error');
+        throw err;
+    });
 
     if (data.length === 0) {
         studentTableBody.innerHTML = `
@@ -65,8 +76,10 @@ async function renderStudentList() {
         return;
     }
 
-    studentTableBody.innerHTML = '';
+    const rows = document.createDocumentFragment();
+
     for (let record of data) {
+        const { student_data, guardian_data } = record
 
         const row = document.createElement('tr');
 
@@ -79,14 +92,18 @@ async function renderStudentList() {
         const guardianContact = document.createElement('td');
         const actions = document.createElement('td');
 
-        admissionNo.textContent = record.admission_no;
-        studentName.textContent = `${record.student_lName} ${record.student_fName} ${record.student_mName || ''}`;
-        studentClass.textContent = `${record.class_group} ${record.class_arm}`;
-        studentContact.textContent = record.student_contact;
-        studentGender.textContent = record.gender;
-        guardianName.textContent = `${record.guardian_lName} ${record.guardian_fName} ${record.guardian_mName || ''}`;
-        guardianContact.textContent = record.guardian_contact;
-        actions.innerHTML = `<td><button type="button" id="${record.admission_no}" class="btn btn-primary btn-sm">Edit</button><button type="button" id="${record.admission_no}"  class="btn btn-primary btn-sm">Delete</button></td>`;
+        admissionNo.textContent = student_data.student_id;
+        studentName.textContent = `${student_data.student_full_name}`;
+        studentClass.textContent = `${student_data.class_group} ${student_data.class_arm}`;
+        studentContact.textContent = student_data.student_phone;
+        studentGender.textContent = student_data.student_gender;
+        guardianName.textContent = `${guardian_data.guardian_full_name}`;
+        guardianContact.textContent = guardian_data.guardian_phone;
+        actions.innerHTML = `
+            <button type="button" id="${student_data.student_id}" class="btn btn-primary btn-sm">Edit</button>
+            <button type="button" id="${student_data.student_id}" class="btn btn-primary btn-sm">Delete</button>
+            <button type="button" id="${student_data.student_id}" class="btn btn-primary btn-sm">Download data</button>
+        `;
 
         row.appendChild(admissionNo);
         row.appendChild(studentName);
@@ -97,8 +114,10 @@ async function renderStudentList() {
         row.appendChild(guardianContact);
         row.appendChild(actions);
 
-        studentTableBody.appendChild(row);
+        rows.appendChild(row);
     }
+
+    studentTableBody.replaceChildren(rows);
 }
 
 function getStudentData() {
@@ -107,7 +126,9 @@ function getStudentData() {
     const lName = document.querySelector('#lastName');
     const middleName = document.querySelector('#middleName');
     const dob = document.querySelector('#dob');
-    const studentContact = document.querySelector('#studentContact');
+    const studentPhone = document.querySelector('#studentPhone');
+    const studentEmail = document.querySelector('#studentEmail');
+    const studentAddress = document.querySelector('#studentAddress');
     const classDomain = document.querySelector('#classDomain');
     const classGroup = document.querySelector('#classGroup');
     const classArm = document.querySelector('#classArm');
@@ -115,27 +136,51 @@ function getStudentData() {
     const guardianFirstName = document.querySelector('#guardianFirstName');
     const guardianLastName = document.querySelector('#guardianLastName');
     const guardianMiddleName = document.querySelector('#guardianMiddleName');
-    const guardianContact = document.querySelector('#guardianContact')
+    const guardianGender = document.querySelector('#guardianGender');
+    const guardianPhone = document.querySelector('#guardianPhone');
+    const guardianDOB = document.querySelector('#guardianDob');
+    const guardianEmail = document.querySelector('#guardianEmail');
+    const guardianAddress = document.querySelector('#guardianAddress');
+    const guardianAltcontact = document.querySelector('#guardianAltContact');
+    const guardianRelationship = document.querySelector('#relationship');
 
     function getData() {
 
         let data = {
-            fName: firstName.value.trim(),
-            lName: lName.value.trim(),
-            dob: dob.value,
-            gender: gender.value.charAt(0).toUpperCase(),
-            contact: studentContact.value.trim(),
-            class_domain: classDomain.value,
-            class_group: classGroup.value,
-            class_arm: classArm.value,
-            guardian_fName: guardianFirstName.value.trim(),
-            guardian_lName: guardianLastName.value.trim(),
-            guardian_contact: guardianContact.value.trim()
+            student_data: {
+                fName: firstName.value.trim(),
+                lName: lName.value.trim(),
+                dob: dob.value,
+                gender: gender.value.charAt(0).toUpperCase(),
+                phone: studentPhone.value.trim(),
+                class_domain: classDomain.value,
+                class_group: classGroup.value,
+                class_arm: classArm.value,
+                address: studentAddress.value.trim()
+            },
+            guardian_data: {
+                fName: guardianFirstName.value.trim(),
+                lName: guardianLastName.value.trim(),
+                dob: guardianDOB.value,
+                gender: guardianGender.value.charAt(0).toUpperCase(),
+                phone: guardianPhone.value.trim(),
+                relationship: guardianRelationship.value.trim(),
+                address: guardianAddress.value.trim()
+            }
         }
 
         if (middleName.value.trim() || guardianMiddleName.value.trim()) {
-            middleName.value ? data = { ...data, mName: middleName.value.trim() } : data;
-            guardianMiddleName.value ? data = { ...data, guardian_mName: guardianMiddleName.value.trim() } : data;
+            middleName.value ? data.student_data = { ...data.student_data, mName: middleName.value.trim() } : data.student_data;
+            guardianMiddleName.value ? data.guardian_data = { ...data.guardian_data, mName: guardianMiddleName.value.trim() } : data.guardian_data;
+        }
+
+        if (studentEmail.value.trim() || guardianEmail.value.trim()) {
+            studentEmail.value ? data.student_data = { ...data.student_data, email: studentEmail.value.trim() } : data.student_data;
+            guardianEmail.value ? data.guardian_data = { ...data.guardian_data, email: guardianEmail.value.trim() } : data.guardian_data;
+        }
+
+        if (guardianAltcontact.value.trim()) {
+            guardianAltcontact.value ? data.guardian_data = { ...data.guardian_data, alt_contact: guardianAltcontact.value.trim() } : data.guardian_data;
         }
 
         return data
@@ -146,15 +191,23 @@ function getStudentData() {
         lName.value = '';
         middleName.value = '';
         dob.value = '';
-        studentContact.value = '';
+        studentEmail.value = '';
+        studentPhone.value = '';
+        studentAddress.value = '';
         gender.value = '';
-        guardianContact.value = '';
-        guardianFirstName.value = '';
-        guardianLastName.value = '';
-        guardianMiddleName.value = '';
         classGroup.value = '';
         classDomain.value = '';
         classArm.value = '';
+        guardianFirstName.value = '';
+        guardianLastName.value = '';
+        guardianMiddleName.value = '';
+        guardianEmail.value = '';
+        guardianPhone.value = '';
+        guardianGender.value = '';
+        guardianAltcontact.value = '';
+        guardianAddress.value = '';
+        guardianRelationship.value = '';
+
     }
 
     return { getData, clearInput };
@@ -180,33 +233,22 @@ function setEventListeners() {
 
         if (event.target.textContent.toLowerCase() === 'edit') {
 
-            updateDialogueBox();
+            const students = await getAllStudents((err) => createNotification('studentsAlert', err.message, 'error'));
+            const record = students.find(r => r.student_data.student_id === event.target.id);
+
+            updateDialogueBox(record);
             document.querySelector('#update_box').className = event.target.id;
-            loadClass('n_class_domain', 'n_class_group', 'n_class_arm');
-
-            const names = event.target.parentElement.parentElement.children[1].textContent.split(' ');
-            document.querySelector('#n_fName').value = names[1];
-            document.querySelector('#n_lName').value = names[0];
-            document.querySelector('#n_mName').value = names[2];
-            document.querySelector('#n_contact').value = event.target.parentElement.parentElement.children[4].textContent;
-
-            const guardian = event.target.parentElement.parentElement.children[5].textContent.split(' ');
-            document.querySelector('#n_guardian_fName').value = guardian[1];
-            document.querySelector('#n_guardian_lName').value = guardian[0];
-            document.querySelector('#n_guardian_mName').value = guardian[2];
-
-            document.querySelector('#n_guardian_contact').value = event.target.parentElement.parentElement.children[6].textContent;
-            event.target.parentElement.parentElement.children[3].textContent === 'M'
-                ? (document.querySelector('#n_gender').children[1].selected = true)
-                : document.querySelector('#n_gender').children[2].selected = true
-
+            await selectClass(record.student_data.domain_id, record.student_data.group_id, record.student_data.arm_id);
         }
 
+        if (event.target.textContent.toLowerCase() === 'download data') {
+
+            getStudentDetails(event.target.id)
+        }
         if (event.target.id.toLowerCase() === 'update') {
 
             const updates = getUpdates();
             await updateData(event.target.parentElement.parentElement.className, updates)
-            document.body.removeChild(box)
         }
 
         if (event.target.id.toLowerCase() === 'abort') {
@@ -216,138 +258,49 @@ function setEventListeners() {
     })
 }
 
-function updateDialogueBox() {
-    const overlay = document.createElement('div');
-    overlay.className = 'box_overlay';
-    const box = document.createElement('div');
-    box.id = 'update_box';
-    const html = `
-        <div class="field">
-            <label for="n_fName">First name</label>
-            <input type="text" name="n_fName" id="n_fName">
-        </div>
-        <div class="field">
-            <label for="n_lName">Last name</label>
-            <input type="text" name="n_lName" id="n_lName">
-        </div>
-        <div class="field">
-            <label for="n_mName">Middle name</label>
-            <input type="text" name="n_mName" id="n_mName">
-        </div>
-        <div class="field">
-            <select name="n_class_domain" id="n_class_domain">
-                <option value="" selected disabled>Select class domain</option>
-                <!-- loaded from server -->
-            </select>
-        </div>
-        <div class="field">
-            <select name="class_group" id="n_class_group">
-                <option value="" selected disabled>Select class group</option>
-                <!-- loaded from server -->
-            </select>
-        </div>
-        <div class="field">
-            <select name="n_class_arm" id="n_class_arm">
-                <option value="" selected disabled>Select class arm</option>
-                <!-- loaded from server -->
-            </select>
-        </div>
-        <div class="field">
-            <label for="n_contact">Contact</label>
-            <input type="text" name="n_contact" id="n_contact">
-        </div>
-        <div class="field">
-            <label for="n_dob">Date of birth</label>
-            <input type="date" name="n_dob" id="n_dob">
-        </div>
-        <div class="field">
-            <select name="n_gender" id="n_gender">
-                <option value="" selected disabled>Select gender</option>
-                <option value="M">Male</option>
-                <option value="F">Female</option>
-            </select>
-        </div>
-        <div class="field">
-            <label for="n_guardian_fName">Guardian first name</label>
-            <input type="text" name="n_guardian_fName" id="n_guardian_fName">
-        </div>
-        <div class="field">
-            <label for="n_guardian_lName">Guardian last name</label>
-            <input type="text" name="n_guardian_lName" id="n_guardian_lName">
-        </div>
-        <div class="field">
-            <label for="n_guardian_mName">Guardian middle name</label>
-            <input type="text" name="n_guardian_mName" id="n_guardian_mName">
-        </div>
-        <div class="field">
-            <label for="n_guardian_contact">Guardian contact</label>
-            <input type="text" name="n_guardian_contact" id="n_guardian_contact">
-        </div>
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary" id="update">
-              Update student data
-            </button>
-            <button type="submit" class="btn btn-secondary" id="abort">
-              Cancle
-            </button>
-        </div>
-    `;
-    box.innerHTML = html;
-    overlay.appendChild(box);
-    document.body.appendChild(overlay);
+async function getStudentDetails(student_id) {
+
+    window.location.href = new URL(`http:127.0.0.1:5000/api/student/${student_id}`);
+}
+const personFields = ['fName', 'lName', 'mName', 'gender', 'dob', 'email', 'phone', 'address'];
+
+function updateDialogueBox({ student_data: s, guardian_data: g }) {
+
+    const person = (prefix, p) => [
+        { name: `${prefix}fName`, label: 'First name', value: p.fName },
+        { name: `${prefix}lName`, label: 'Last name', value: p.lName },
+        { name: `${prefix}mName`, label: 'Middle name', value: p.mName },
+        { name: `${prefix}gender`, label: 'Gender', value: p.gender, options: genders },
+        { name: `${prefix}dob`, label: 'Date of birth', type: 'date', value: p.dob },
+        { name: `${prefix}email`, label: 'Email', type: 'email', value: p.email },
+        { name: `${prefix}phone`, label: 'Phone (234...)', type: 'tel', value: p.phone },
+        { name: `${prefix}address`, label: 'Contact address', value: p.address }
+    ];
+    const relations = ['father', 'mother', 'uncle', 'aunt', 'sibling', 'grandparent', 'other'];
+
+    openDialog([
+        { title: 'Student' },
+        ...person('n_', {
+            fName: s.fName, lName: s.lName, mName: s.mName, gender: s.student_gender,
+            dob: s.student_dob, email: s.student_email, phone: s.student_phone, address: s.student_home_address
+        }),
+        ...classFields,
+        { title: 'Guardian' },
+        ...person('n_guardian_', {
+            fName: s.g_fName, lName: s.g_lName, mName: s.g_mName, gender: g?.guardian_gender,
+            dob: g?.guardian_dob, email: g?.guardian_email, phone: g?.guardian_phone, address: g?.guardian_home_address
+        }),
+        { name: 'n_guardian_relationship', label: 'Relationship', value: g?.guardian_relationship, options: relations.map(r => [r, r]) },
+        { name: 'n_guardian_alt_contact', label: 'Alternate contact', type: 'tel', value: g?.guardian_alt_contact }
+    ], 'Update student');
 }
 
 function getUpdates() {
 
-    const fName = document.querySelector('#n_fName');
-    const lName = document.querySelector('#n_lName');
-    const mName = document.querySelector('#n_mName');
-    const class_domain = document.querySelector('#n_class_domain');
-    const class_group = document.querySelector('#n_class_group');
-    const class_arm = document.querySelector('#n_class_arm');
-    const contact = document.querySelector('#n_contact');
-    const dob = document.querySelector('#n_dob');
-    const gender = document.querySelector('#n_gender');
-    const n_guardian_fName = document.querySelector('#n_guardian_fName');
-    const n_guardian_lName = document.querySelector('#n_guardian_lName');
-    const n_guardian_mName = document.querySelector('#n_guardian_mName');
-    const n_guardian_contact = document.querySelector('#n_guardian_contact');
-
-    const newData = {
-        fName: fName.value.trim(),
-        lName: lName.value.trim(),
-        class_domain: class_domain.value,
-        class_group: class_group.value,
-        class_arm: class_arm.value,
-        contact: contact.value.trim(),
-        dob: dob.value,
-        gender: gender.value.charAt(0).toUpperCase(),
-        guardian_fName: n_guardian_fName.value.trim(),
-        guardian_lName: n_guardian_lName.value.trim(),
-        guardian_contact: n_guardian_contact.value.trim()
-    }
-
-    if (mName.value.trim() && n_guardian_mName.value.trim()) {
-        return {
-            ...newData,
-            mName: mName.value.trim(),
-            guardian_mName: n_guardian_mName.value.trim()
-        }
-    }
-    if (mName.value.trim()) {
-        return {
-            ...newData,
-            mName: mName.value.trim(),
-        }
-    }
-    if (n_guardian_mName.value.trim()) {
-        return {
-            ...newData,
-            guardian_mName: n_guardian_mName.value.trim()
-        }
-    }
-
-    return newData;
+    return {
+        student_data: readValues([...personFields, 'class_domain', 'class_group', 'class_arm']),
+        guardian_data: readValues([...personFields, 'relationship', 'alt_contact'], 'n_guardian_')
+    };
 }
 
 function initStudentSearch() {

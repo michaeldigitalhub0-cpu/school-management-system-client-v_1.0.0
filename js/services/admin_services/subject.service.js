@@ -18,11 +18,11 @@ const getAllSubjects = async () => {
 
     return cache_data('subject:all', async () => {
 
-        const data = await get('/subject/all', (err, { data }) => {
+        const data = await get('/subject/all', (err, res) => {
 
             if (err) throw err;
 
-            return data;
+            return res.data;
         });
 
         return data;

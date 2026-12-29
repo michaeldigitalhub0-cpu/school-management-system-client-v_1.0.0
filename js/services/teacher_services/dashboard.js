@@ -11,13 +11,13 @@ const getMyDetails = async (teacher_id, callback) => {
             return data;
         })
 
-        return data.data
+        return data?.data
     })
 }
 
 const getClassWeeklyTimetable = async (arm_id, callback) => {
 
-    return cache_data(`${arm_id}:timetable`, async () => {
+    return cache_data(`class_${arm_id}:timetable`, async () => {
 
         const data = await get(`/dashboard/teacher/timetable/${arm_id}`, (err, data) => {
 
@@ -26,7 +26,7 @@ const getClassWeeklyTimetable = async (arm_id, callback) => {
             return data
         });
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -41,13 +41,13 @@ const getCurrentAttendance = async (teacher_id, callback) => {
             return data
         });
 
-        return data.data;
+        return data?.data;
     })
 }
 
 const getPersonalTimeTable = async (teacher_id, callback) => {
 
-    return cache_data(`${teacher_id}:timetable`, async () => {
+    return cache_data(`teacher_${teacher_id}:timetable`, async () => {
 
         const data = await get(`/dashboard/teacher/timetable/me`, (err, data) => {
 
@@ -56,7 +56,7 @@ const getPersonalTimeTable = async (teacher_id, callback) => {
             return data
         });
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -67,11 +67,10 @@ const getClassStudents = async (arm_id, callback) => {
         const data = await get('/dashboard/teacher/students', (err, data) => {
 
             if (err) return callback(err);
-            console.log(data);
             return data
         });
 
-        return data.data;
+        return data?.data;
     })
 }
 

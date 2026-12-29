@@ -7,12 +7,12 @@ const getRecordAdmin = async (callback) => {
 
         const data = await get('/grade/all', (err, data) => {
 
-            if (err) callback(err);
+            if (err) return callback(err);
 
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -34,7 +34,7 @@ const getDetails = async (student_id, callback) => {
 
 const getAssessmentRecord = async (student_id, term, session) => {
 
-    return cache_data(`${student_id}_record:grade`, async () => {
+    return cache_data(`${student_id}_${term}_${session}_record:grade`, async () => {
 
         const data = await getRecordAdmin((err => { throw err }));
 

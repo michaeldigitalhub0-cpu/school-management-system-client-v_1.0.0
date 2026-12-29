@@ -15,11 +15,11 @@ const getAllClasses = async (callback) => {
 
     return cache_data('classes:all', async () => {
 
-        const data = await get('/class/all', (err, { data }) => {
+        const data = await get('/class/all', (err, res) => {
 
             if (err) return callback(err);
 
-            return data;
+            return res.data;
         });
 
         return data;
@@ -46,15 +46,15 @@ const removeClass = async ({ type, id }, callback) => {
     })
 }
 
-const fetchStudents = async (arm_id) => {
+const fetchStudents = async (arm_id, callback = (err) => { throw err }) => {
 
     return cache_data(`class_${arm_id}_student:all`, async () => {
 
-        const data = await get(`/class/${arm_id}`, (err, { data }) => {
+        const data = await get(`/class/${arm_id}`, (err, res) => {
 
             if (err) return callback(err);
 
-            return data;
+            return res.data;
         });
 
         return data;

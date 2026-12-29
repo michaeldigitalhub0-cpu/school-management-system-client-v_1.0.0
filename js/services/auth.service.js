@@ -1,7 +1,7 @@
 
 'use strict';
 
-import { api_fetch, cache_data, get } from '../database/db.js';
+import { api_fetch, cache_data, clear_cache, get } from '../database/db.js';
 
 const validateUser = async (data, callback) => {
 
@@ -16,6 +16,8 @@ const validateUser = async (data, callback) => {
         return callback(err, null);
     }
 
+    clear_cache();
+
     return callback(null, data);
 }
 
@@ -28,7 +30,7 @@ const getUserData = async (callback) => {
             return data;
         });
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -36,8 +38,13 @@ const logout = async (callback) => {
 
     const response = await api_fetch('/auth/logout', { method: 'POST' });
 
-    if (!response.ok) return callback(err);
+    if (!response.ok) {
 
+        const err = await response.json();
+        return callback(err);
+    }
+
+    clear_cache();
 }
 
 export { validateUser, getUserData, logout };

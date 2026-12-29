@@ -1,161 +1,88 @@
-import { getAssessmentRecord, getDetails, getRecordAdmin } from "./services/admin_services/grade.service.js";
-import { getMyDetails } from "./services/student_service/dashboard.service.js";
-import { getStudentDetails } from "./services/teacher_services/grade.service.js";
+// File: result.js - The printable result sheet for every role
+
+import { get } from "./database/db.js";
 import { renderNavByRole } from "./utils.js";
 
 const CURRENT_USER_ROLE = sessionStorage.getItem('role');
-const CURRENT_USER_ID = sessionStorage.getItem('userId');
 renderNavByRole(CURRENT_USER_ROLE);
 
 const searchData = new URLSearchParams(window.location.search);
 const studentAdmissionNo = searchData.get('admissionNo');
-const term = searchData.get('term');
-const session = searchData.get('session');
+const term = searchData.get('term') || '';
+const session = searchData.get('session') || '';
 
-async function setDetails() {
+// each role has its own route for student details
+const detailRoutes = {
+  admin: '/dashboard/admin/students',
+  teacher: '/dashboard/teacher/students',
+  student: '/dashboard/student/me',
+  guardian: '/student/guardian/ward'
+};
 
-  if (CURRENT_USER_ROLE === 'admin') {
+const getData = (path) => get(path, (err, res) => { if (err) throw err; return res.data; });
+const setText = (id, value) => document.querySelector(`#${id}`).textContent = value;
+const inTerm = (grade) => grade.term === term && grade.school_session === session;
+const totalOf = (grade) => Number(grade.firstCA) + Number(grade.secondCA) + Number(grade.exam);
+const average = (list) => list.reduce((sum, g) => sum + totalOf(g), 0) / list.length;
 
-    const studentRecord = await getDetails(studentAdmissionNo, (err => { throw err }));
-    document.querySelector('#resultStudentName').textContent = `${studentRecord.student_lName} ${studentRecord.student_fName} ${studentRecord.student_mName === 'null' ? '' : studentRecord.student_mName}`;
-    document.querySelector('#resultAdmissionNo').textContent = studentRecord.admission_no;
-    document.querySelector('#resultClass').textContent = studentRecord.class_group + " " + studentRecord.class_arm;
-    document.querySelector('#resultTermLabel').textContent = term.toUpperCase() + ' TERM';
-    document.querySelector('#resultSessionLabel').textContent = session;
-  }
+function getGrade(totalScore) {
 
-  if (CURRENT_USER_ROLE === 'teacher') {
-
-    const studentRecord = await getStudentDetails(studentAdmissionNo, (err => { throw err }));
-
-    document.querySelector('#resultStudentName').textContent = `${studentRecord.student_lName} ${studentRecord.student_fName} ${studentRecord.student_mName === 'null' ? '' : studentRecord.student_mName}`;
-    document.querySelector('#resultAdmissionNo').textContent = studentRecord.admission_no;
-    document.querySelector('#resultClass').textContent = studentRecord.class_group + " " + studentRecord.class_arm;
-    document.querySelector('#resultTermLabel').textContent = term.toUpperCase() + ' TERM';
-    document.querySelector('#resultSessionLabel').textContent = session;
-  }
-  if (CURRENT_USER_ROLE === 'student') {
-
-    const data = await getMyDetails(studentAdmissionNo, (err => { throw err }));
-
-    document.querySelector('#resultStudentName').textContent = `${data.student_lName} ${data.student_fName} ${data.student_mName === 'null' ? '' : data.student_mName}`;
-    document.querySelector('#resultAdmissionNo').textContent = data.admission_no;
-    document.querySelector('#resultClass').textContent = data.class_group + " " + data.class_arm;
-    document.querySelector('#resultTermLabel').textContent = term.toUpperCase() + ' TERM';
-    document.querySelector('#resultSessionLabel').textContent = session;
-
-  }
+  if (totalScore < 30) return 'F';
+  if (totalScore < 45) return 'E';
+  if (totalScore < 50) return 'D';
+  if (totalScore < 60) return 'C';
+  if (totalScore < 70) return 'B';
+  return 'A';
 }
 
-async function constructResultTable() {
+// position among classmates, only staff receive the whole class's scores
+function getPosition(grades, students, student) {
 
-  const studentRecord = await getAssessmentRecord(
-    studentAdmissionNo,
-    term,
-    session,
-    (err => { throw err })
-  );
+  const classmates = students
+    .filter(s => s.class_group === student.class_group && s.class_arm === student.class_arm)
+    .map(s => grades.filter(g => g.student_id === s.student_id && inTerm(g)))
+    .filter(list => list.length > 0)
+    .map(average);
+  const own = average(grades.filter(g => g.student_id === studentAdmissionNo && inTerm(g)));
 
-  const resultRowsBody = document.querySelector('#resultRowsBody');
+  return classmates.filter(score => score > own).length + 1;
+}
 
-  if (studentRecord.length === 0) {
-    resultRowsBody.innerHTML =
-      `
-       <tr>
-            <td colspan="8">
-               <div class="empty-state">Result not uploaded </div>
-            </td>
-         </tr>
-      `;
+async function loadResult() {
+
+  const students = [].concat(await getData(detailRoutes[CURRENT_USER_ROLE]));
+  const student = students.find(s => s.student_id === studentAdmissionNo);
+  if (!student) return;
+
+  setText('resultStudentName', student.student_full_name
+    || [student.student_lName, student.student_fName, student.student_mName].filter(Boolean).join(' '));
+  setText('resultAdmissionNo', student.student_id);
+  setText('resultClass', `${student.class_group} ${student.class_arm}`);
+  setText('resultTermLabel', `${term.toUpperCase()} TERM`);
+  setText('resultSessionLabel', session);
+
+  const grades = await getData('/grade/all');
+  const list = grades.filter(g => g.student_id === studentAdmissionNo && inTerm(g));
+  const body = document.querySelector('#resultRowsBody');
+
+  if (list.length === 0) {
+    body.innerHTML = '<tr><td colspan="6"><div class="empty-state">Result not uploaded</div></td></tr>';
     return;
   }
 
-  resultRowsBody.innerHTML = '';
-  resultRowsBody.innerHTML = studentRecord.map(grade =>
-    `
-      <tr>
-        <td>${grade.subject_name}</td>
-        <td>${grade.firstCA}</td>
-        <td>${grade.secondCA}</td>
-        <td>${grade.exam}</td>
-        <td>${Number(grade.firstCA) + Number(grade.secondCA) + Number(grade.exam)}</td>
-        <td>${getGrade(Number(grade.firstCA) + Number(grade.secondCA) + Number(grade.exam))}</td>
-      </tr>
-    `
-  ).join('');
+  body.replaceChildren(...list.map(g => {
+    const row = document.createElement('tr');
+    [g.subject_name, g.firstCA, g.secondCA, g.exam, totalOf(g), getGrade(totalOf(g))]
+      .forEach(value => row.insertCell().textContent = value);
+    return row;
+  }));
 
-  async function getPostion() {
+  setText('resultAverage', `${average(list).toFixed(2)} %`);
 
-    const data = await getRecordAdmin((err => { throw err }));
-    console.log(data);
-    const students = [];
-    const averages = [];
-
-    for (let d of data) {
-      if (students.indexOf(d.student_id) < 0) {
-        students.push(d.student_id);
-      }
-    }
-
-    for (let s of students) {
-      let avr = 0;
-      let sum = 0;
-      let totalSubject = 0;
-      for (let d of data) {
-        if (d.student_id === s) {
-          sum += Number(d.firstCA) + Number(d.secondCA) + Number(d.exam);
-          totalSubject += 1;
-        }
-      }
-
-      avr = totalSubject === 0 ? 0 : sum / totalSubject;
-      averages.push({ student_id: s, avr });
-    }
-
-    const rank = averages.sort((a, b) => b.avr - a.avr);
-    const position = [];
-
-    rank.forEach((r, i, arr) => {
-      console.log(i);
-      position.push({
-        ...r, p: arr[i - 1]?.avr === arr[i].avr ? (i - 1) + 1 : i + 1
-      })
-    })
-
-    return position;
+  if (CURRENT_USER_ROLE === 'admin' || CURRENT_USER_ROLE === 'teacher' || CURRENT_USER_ROLE === 'guardian') {
+    setText('resultPosition', getPosition(grades, students, student));
   }
-
-  const position = await getPostion();
-  console.log(position);
-  document.querySelector('#resultAverage').textContent = getAverage() + " %";
-  document.querySelector('#printResultBtn').addEventListener('click', () => window.print());
-  document.querySelector('#resultPosition').textContent = position.find(p => p.student_id === studentAdmissionNo).p;
 }
 
-function getGrade(totalScore) {
-  let grade;
-
-  if (totalScore < 30) grade = 'F';
-  else if (totalScore < 45) grade = 'E';
-  else if (totalScore < 50) grade = 'D';
-  else if (totalScore < 60) grade = 'C';
-  else if (totalScore < 70) grade = 'B';
-  else grade = 'A'
-  return grade;
-}
-
-function getAverage() {
-  let totalSubjects = 0;
-  let totalScore = 0;
-  let average = 0;
-  Array.from(resultRowsBody.children).forEach(cell => {
-    totalSubjects += 1;
-    totalScore += Number(cell.children[4].textContent);
-  })
-  average = (totalScore / totalSubjects).toFixed(2);
-
-  return average;
-}
-
-setDetails();
-constructResultTable();
+document.querySelector('#printResultBtn').addEventListener('click', () => window.print());
+loadResult().catch(err => setText('resultStudentName', err.message));

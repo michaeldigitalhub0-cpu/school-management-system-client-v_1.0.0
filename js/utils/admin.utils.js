@@ -4,7 +4,7 @@ import { cache_data } from "../database/db.js";
 
 const getDomain = async () => {
 
-    const data = await cache_data('classes:all', getAllClasses);
+    const data = await getAllClasses();
 
     const map = new Map();
 
@@ -19,7 +19,7 @@ const getDomain = async () => {
 
 const getGroup = async (domain_id) => {
 
-    const data = await cache_data('classes:all', getAllClasses);
+    const data = await getAllClasses();
 
     const map = new Map();
 
@@ -34,7 +34,7 @@ const getGroup = async (domain_id) => {
 
 const getArm = async (group_id) => {
 
-    const data = await cache_data('classes:all', getAllClasses);
+    const data = await getAllClasses();
 
     const map = new Map();
 

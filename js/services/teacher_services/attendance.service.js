@@ -22,7 +22,7 @@ const getAllAttendanceTeacher = async (arm_id, callback) => {
             return data;
         })
 
-        return data.data;
+        return data?.data;
     })
 }
 
@@ -48,7 +48,7 @@ const deleteRecord = async (id, callback) => {
 
 const getCurrentAttendance = async (arm_id) => {
 
-    return cache_data(`${arm_id}_attendance:current`, async () => {
+    return cache_data(`${arm_id}_${getCurrentDate()}_attendance:current`, async () => {
 
         const data = await getAllAttendanceTeacher(arm_id, (err) => { if (err) throw err });
         return data.filter(att => att.date_taken === getCurrentDate());

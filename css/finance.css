@@ -1,0 +1,28 @@
+/* Finance additions (bursary, principal, parent fee pages). Loaded after style.css. */
+
+.num { text-align: right !important; font-family: var(--font-mono); white-space: nowrap; }
+
+.table-wrap { overflow-x: auto; }
+
+.stat-card--warn { border-left-color: var(--color-warning); }
+.stat-card--warn .stat-card__value { color: var(--color-warning); }
+
+.field--wide { grid-column: 1 / -1; }
+
+.table-toolbar select { padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); font-family: var(--font-body); }
+.form-actions select { padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); font-family: var(--font-body); }
+
+.pill--unpaid { background: var(--color-danger-bg); color: var(--color-danger); }
+.pill--partial { background: var(--color-warning-bg); color: var(--color-warning); }
+.pill--paid { background: var(--color-success-bg); color: var(--color-success); }
+.pill--void { background: var(--color-surface-alt); color: var(--color-text-muted); border: 1px solid var(--color-border); }
+
+/* Voided payment rows stay visible but read as inactive */
+.is-voided td { color: var(--color-text-muted); text-decoration: line-through; }
+.is-voided td:last-child { text-decoration: none; }
+
+.modal-box--form { text-align: left; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
+
+@media (max-width: 560px) {
+  .table-toolbar { flex-direction: column; align-items: stretch; }
+}

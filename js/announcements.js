@@ -1,3 +1,5 @@
+// File: announcements.js - Page script for announcements: loads data and handles user actions
+
 
 import { api_fetch } from "./database/db.js";
 import { createNotification, renderNavByRole } from "./utils.js";
@@ -14,7 +16,13 @@ if (CURRENT_USER_ROLE === 'teacher') {
 
   document.querySelector('#announcementAudience').children[1].remove();
   document.querySelector('#announcementAudience').children[2].remove();
+  document.querySelector('#announcementAudience').children[3].remove();
+}
 
+// these roles only read announcements
+if (['student', 'guardian', 'principal'].includes(CURRENT_USER_ROLE)) {
+
+  document.querySelector('#announcementForm').closest('.card').style.display = 'none';
 }
 
 async function saveAnnouncement(role) {
@@ -70,7 +78,7 @@ async function renderAnnouncementList(role, limit) {
                 <div class="card__header">
                   <p><strong>Title</strong>: ${ann.title.toUpperCase()}</h3>
                   <p><strong>Date</strong>: ${ann.date_posted}</p>
-                  <p><strong>Posted By</strong>: ${ann.lName} ${ann.fName} ${ann.mName || ''} - <strong>${ann.user_role.toUpperCase()}</strong></p>
+                  <p><strong>Posted By</strong>: ${ann.posted_by} - <strong>${ann.user_role.toUpperCase()}</strong></p>
                   <p><strong>Audience</strong>: TO ${ann.audience.toUpperCase()}</p>
                 </div>
                 <p>${ann.body}</p>
@@ -89,7 +97,7 @@ async function renderAnnouncementList(role, limit) {
             <div class="card__header">
               <p><strong>Title</strong>: ${ann.title.toUpperCase()}</h3>
               <p><strong>Date</strong>: ${ann.date_posted}</p>
-              <p><strong>Posted By</strong>: ${ann.lName} ${ann.fName} ${ann.mName || ''} - <strong>${ann.user_role.toUpperCase()}</strong></p>
+              <p><strong>Posted By</strong>: ${ann.posted_by} - <strong>${ann.user_role.toUpperCase()}</strong></p>
               <p><strong>Audience</strong>: TO ${ann.audience.toUpperCase()}</p>
             </div>
             <p>${ann.body}</p>
@@ -103,18 +111,18 @@ async function renderAnnouncementList(role, limit) {
     }
 
     ).join('')
-  } else if (role === 'teacher') {
+  } else if (role === 'teacher' || role === 'bursary') {
 
     announcementList.innerHTML = data.reverse().map(ann => {
 
-      if (ann.user_role === 'admin') {
+      if (ann.author_id !== sessionStorage.getItem('userId')) {
         return `
               <div id='announcement-wrap'>
                 <div class="card">
                   <div class="card__header">
                     <p><strong>Title</strong>: ${ann.title.toUpperCase()}</h3>
                     <p><strong>Date</strong>: ${ann.date_posted}</p>
-                    <p><strong>Posted By</strong>: ${ann.lName} ${ann.fName} ${ann.mName || ''} - <strong>${ann.user_role.toUpperCase()}</strong></p>
+                    <p><strong>Posted By</strong>: ${ann.posted_by} - <strong>${ann.user_role.toUpperCase()}</strong></p>
                     <p><strong>Audience</strong>: TO ${ann.audience.toUpperCase()}</p>
                   </div>
                   <p>${ann.body}</p>
@@ -129,7 +137,7 @@ async function renderAnnouncementList(role, limit) {
               <div class="card__header">
                 <p><strong>Title</strong>: ${ann.title.toUpperCase()}</h3>
                 <p><strong>Date</strong>: ${ann.date_posted}</p>
-                <p><strong>Posted By</strong>: ${ann.lName} ${ann.fName} ${ann.mName || ''} - <strong>${ann.user_role.toUpperCase()}</strong></p>
+                <p><strong>Posted By</strong>: ${ann.posted_by} - <strong>${ann.user_role.toUpperCase()}</strong></p>
                 <p><strong>Audience</strong>: TO ${ann.audience.toUpperCase()}</p>
               </div>
               <p>${ann.body}</p>
@@ -142,14 +150,14 @@ async function renderAnnouncementList(role, limit) {
         `
     }
     ).join('')
-  } else if (role === 'student') {
+  } else if (['student', 'guardian', 'principal'].includes(role)) {
     announcementList.innerHTML = data.reverse().map(ann =>
       `
         <div class="card">
           <div class="card__header">
             <p><strong>Title</strong>: ${ann.title.toUpperCase()}</h3>
             <p><strong>Date</strong>: ${ann.date_posted}</p>
-            <p><strong>Posted By</strong>: ${ann.lName} ${ann.fName} ${ann.mName || ''} - <strong>${ann.user_role.toUpperCase()}</strong></p>
+            <p><strong>Posted By</strong>: ${ann.posted_by} - <strong>${ann.user_role.toUpperCase()}</strong></p>
             <p><strong>Audience</strong>: TO ${ann.audience.toUpperCase()}</p>
           </div>
           <p>${ann.body}</p>
@@ -231,6 +239,8 @@ function updateDialogueBox(id, title, date, fName, lName, mName, role, audience)
                 <option value="all">Everyone</option>
                 <option value="students">Students only</option>
                 <option value="teachers">Teachers only</option>
+                <option value="guardians">Guardians only</option>
+                <option value="staff">Staff only</option>
               </select>
             </div>
           </div>
@@ -279,12 +289,8 @@ function setEventListener() {
       const annoncement_id = event.target.parentElement.parentElement.children[0].id;
       const [title_position, date_position, posted_by_position, audience_position] = event.target.parentElement.parentElement.children[1].children[0].children
 
-      const identity = posted_by_position.textContent.split(' ');
-
-      const lName = identity[2];
-      const fName = identity[3];
-      const mName = identity[4];
-      const role = identity[6];
+      const [name, role] = posted_by_position.textContent.split(': ')[1].split(' - ');
+      const [lName, fName, mName] = ['', name, ''];
 
       const date = date_position.textContent.split(' ')[1];
       const title = title_position.textContent.substring(6);
@@ -294,9 +300,7 @@ function setEventListener() {
 
       console.log(audience);
       document.querySelector('#n_body').textContent = event.target.parentElement.parentElement.children[1].children[1].textContent;
-      audience === 'all' ? document.querySelector('#n_announcementAudience').children[1].selected = true
-        : audience === 'teachers' ? document.querySelector('#n_announcementAudience').children[3].selected = true
-          : audience === 'students' ? document.querySelector('#n_announcementAudience').children[2].selected = true : null;
+      document.querySelector('#n_announcementAudience').value = audience;
     }
 
     if (event.target.id === 'update') {
@@ -314,10 +318,6 @@ function setEventListener() {
 
     }
   });
-}
-
-if (CURRENT_USER_ROLE === 'student') {
-  document.querySelectorAll('.card')[0].style.display = 'none';
 }
 
 document.querySelector('#announcementForm').addEventListener('submit', async (event) => {

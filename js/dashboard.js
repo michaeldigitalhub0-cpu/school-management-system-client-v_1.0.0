@@ -7,15 +7,20 @@ async function setDetails() {
     const statClasses = document.querySelector('#statClasses');
     const statAttendance = document.querySelector('#statAttendanceToday');
 
-    const st = await getAllTeachers((err => { throw err }));
-    const sc = await getAllClasses((err => { throw err }));
-    statStudents.textContent = (await getAllStudents((err => { throw err }))).student_total;
+    const [st, sc, students, attendance] = await Promise.all([
+        getAllTeachers((err => { throw err })),
+        getAllClasses((err => { throw err })),
+        getAllStudents((err => { throw err })),
+        getCurrentAttendance((err => {
+            createNotification('dashboardAlert', err.message, 'success');
+        }))
+    ]);
+
+
+    statStudents.textContent = students.student_total;
     statTeachers.textContent = Array.isArray(st) ? 0 : st;
     statClasses.textContent = Array.isArray(sc) ? 0 : sc
-    statAttendance.textContent = (await getCurrentAttendance((err => {
-        createNotification('dashboardAlert', err.message, 'success');
-        throw err;
-    }))) + '%';
+    statAttendance.textContent = (attendance ? 0 : attendance) + '%';
 }
 
 async function getRecentAnnouncement() {

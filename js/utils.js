@@ -1,3 +1,5 @@
+// File: utils.js - Helpers shared by several pages
+
 
 'use strict';
 
@@ -113,6 +115,18 @@ function createNotification(element_id, info, type) {
 function renderNavByRole(role) {
 
     const navMap = {
+        bursary: [
+            { section: "Finance", links: [{ label: "Dashboard", href: "bursary-pages/dashboard.html" }, { label: "Fees", href: "bursary-pages/fees.html" }, { label: "Payment history", href: "bursary-pages/payment-history.html" }, { label: "Payroll", href: "bursary-pages/payroll.html" }, { label: "Expenditure", href: "bursary-pages/expenditure.html" }, { label: "Budget", href: "bursary-pages/budget.html" }, { label: "Reports", href: "bursary-pages/reports.html" }] },
+            { section: "Communication", links: [{ label: "Announcements", href: "admin-pages/announcements.html" }] }
+        ],
+        principal: [
+            { section: "Finance", links: [{ label: "Dashboard", href: "principal-pages/dashboard.html" }, { label: "Fees", href: "principal-pages/fees.html" }, { label: "Payroll", href: "principal-pages/payroll.html" }, { label: "Expenditure", href: "principal-pages/expenditure.html" }, { label: "Budget", href: "principal-pages/budget.html" }, { label: "Reports", href: "principal-pages/reports.html" }] },
+            { section: "Communication", links: [{ label: "Announcements", href: "admin-pages/announcements.html" }] }
+        ],
+        guardian: [
+            { section: "Overview", links: [{ label: "Dashboard", href: "guardian-pages/dashboard.html" }, { label: "Attendance record", href: "attendance.html" }, { label: "Grade record", href: "grades.html" }] },
+            { section: "Communication", links: [{ label: "Announcements", href: "admin-pages/announcements.html" }] }
+        ],
         admin: [
             {
                 section: "Overview",
@@ -122,7 +136,7 @@ function renderNavByRole(role) {
                 section: "Records",
                 links: [
                     { label: "Students", href: "admin-pages/students.html" },
-                    { label: "Teachers", href: "admin-pages/teachers.html" },
+                    { label: "Staff", href: "admin-pages/staff.html" },
                     { label: "Classes & Subjects", href: "admin-pages/classes.html" }
                 ]
             },
