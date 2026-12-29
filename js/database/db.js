@@ -5,20 +5,20 @@ const production = 'https://school-management-backend-main-v-1-0-0.onrender.com'
 const dev = 'http://127.0.0.1:5000';
 
 const api_fetch = async (path, options = {}) => {
-    const res = await fetch(`${dev}/api${path}`, {
+    const res = await fetch(`${production}/api${path}`, {
         ...options,
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...options.headers }
     });
 
     if (res.status === 403) {
-        const refreshed = await fetch(`${dev}/api/auth/refresh`, {
+        const refreshed = await fetch(`${production}/api/auth/refresh`, {
             method: 'POST',
             credentials: 'include'
         });
 
         if (refreshed.ok) {
-            return fetch(`${dev}/api${path}`, {
+            return fetch(`${production}/api${path}`, {
                 ...options,
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json', ...options.headers }
