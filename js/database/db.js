@@ -1,7 +1,7 @@
 
 const _cache = new Map();
 const _pending = new Map();
-const production = 'https://school-management-backend-main-v-1-0-0.onrender.com';
+const production = 'https://school-management-backend-main-t4bn.vercel.app';
 const dev = 'http://127.0.0.1:5000';
 
 const api_fetch = async (path, options = {}) => {
